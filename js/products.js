@@ -37,12 +37,20 @@ async function loadProducts() {
       <article class="card">
         <img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" />
         <div class="card-body">
-          <span class="card-category">${escapeHtml(p.category)}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+            <span class="card-category">${escapeHtml(p.category)}</span>
+            <span class="stock-tag ${p.stock <= 0 ? 'out-of-stock' : ''}">
+              ${p.stock > 0 ? `In stock: ${p.stock}` : 'Out of stock'}
+            </span>
+          </div>
           <h3 class="card-title">${escapeHtml(p.name)}</h3>
           <p class="card-desc">${escapeHtml(p.description)}</p>
+          <p style="font-size:0.8rem; color:var(--muted);">Seller: ${escapeHtml(p.seller_name || 'ShopSphere')}</p>
           <p class="card-price">₹${Number(p.price).toFixed(2)}</p>
           <div class="card-actions">
-            <button class="btn add-cart-btn" data-id="${p.id}">Add to Cart</button>
+            <button class="btn add-cart-btn" data-id="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>
+              ${p.stock > 0 ? 'Add to Cart' : 'Sold Out'}
+            </button>
             <button class="btn btn-outline add-wish-btn" data-id="${p.id}">♡ Wishlist</button>
           </div>
         </div>
