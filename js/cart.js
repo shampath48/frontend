@@ -15,39 +15,41 @@ async function loadCart() {
     }
 
     container.innerHTML = `
-      <table>
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>Price</th>
-            <th>Quantity</th>
-            <th>Subtotal</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${cart.items
-            .map(
-              (item) => `
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <td>${escapeHtml(item.name)}</td>
-              <td>₹${Number(item.price).toFixed(2)}</td>
-              <td>
-                <button class="btn btn-outline qty-btn" data-id="${item.product_id}" data-qty="${item.quantity - 1}">-</button>
-                <span style="margin:0 0.5rem;">${item.quantity}</span>
-                <button class="btn btn-outline qty-btn" data-id="${item.product_id}" data-qty="${item.quantity + 1}">+</button>
-              </td>
-              <td>₹${(Number(item.price) * item.quantity).toFixed(2)}</td>
-              <td>
-                <button class="btn btn-danger remove-btn" data-id="${item.product_id}">Remove</button>
-              </td>
+              <th>Product</th>
+              <th>Price</th>
+              <th>Quantity</th>
+              <th>Subtotal</th>
+              <th>Action</th>
             </tr>
-          `
-            )
-            .join('')}
-        </tbody>
-      </table>
-      <div style="margin-top:1.5rem; display:flex; justify-content:space-between; align-items:center;">
+          </thead>
+          <tbody>
+            ${cart.items
+              .map(
+                (item) => `
+              <tr>
+                <td>${escapeHtml(item.name)}</td>
+                <td>₹${Number(item.price).toFixed(2)}</td>
+                <td>
+                  <button class="btn btn-outline qty-btn" data-id="${item.product_id}" data-qty="${item.quantity - 1}">-</button>
+                  <span style="margin:0 0.5rem;">${item.quantity}</span>
+                  <button class="btn btn-outline qty-btn" data-id="${item.product_id}" data-qty="${item.quantity + 1}" ${item.quantity >= item.stock ? 'disabled' : ''}>+</button>
+                </td>
+                <td>₹${(Number(item.price) * item.quantity).toFixed(2)}</td>
+                <td>
+                  <button class="btn btn-danger remove-btn" data-id="${item.product_id}">Remove</button>
+                </td>
+              </tr>
+            `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
         <h3>Total: ₹${Number(cart.totalAmount).toFixed(2)}</h3>
         <button id="checkout-btn" class="btn">Pay with Razorpay (Test Mode)</button>
       </div>
@@ -75,14 +77,17 @@ container.addEventListener('click', async (e) => {
       await loadCart();
       await updateCartBadge();
     } else if (checkoutBtn) {
-      startRazorpayCheckout();
+      startRazorpayCheckout(checkoutBtn);
     }
   } catch (err) {
     msgBox.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
   }
 });
 
-async function startRazorpayCheckout() {
+async function startRazorpayCheckout(checkoutBtn) {
+  checkoutBtn.disabled = true;
+  checkoutBtn.textContent = 'Starting Checkout...';
+
   try {
     const orderData = await apiRequest('/orders/create-razorpay-order', { method: 'POST' });
     const user = getUser();
@@ -95,6 +100,12 @@ async function startRazorpayCheckout() {
       description: 'Order Checkout (Test Mode)',
       order_id: orderData.orderId,
       prefill: { name: user.name, email: user.email },
+      modal: {
+        ondismiss: function () {
+          checkoutBtn.disabled = false;
+          checkoutBtn.textContent = 'Pay with Razorpay (Test Mode)';
+        },
+      },
       handler: async function (response) {
         try {
           await apiRequest('/orders/verify-payment', {
@@ -105,6 +116,8 @@ async function startRazorpayCheckout() {
           window.location.href = 'orders.html';
         } catch (err) {
           msgBox.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+          checkoutBtn.disabled = false;
+          checkoutBtn.textContent = 'Pay with Razorpay (Test Mode)';
         }
       },
     };
@@ -112,10 +125,14 @@ async function startRazorpayCheckout() {
     const rzp = new Razorpay(options);
     rzp.on('payment.failed', function (response) {
       msgBox.innerHTML = `<div class="alert alert-error">Payment failed: ${escapeHtml(response.error.description)}</div>`;
+      checkoutBtn.disabled = false;
+      checkoutBtn.textContent = 'Pay with Razorpay (Test Mode)';
     });
     rzp.open();
   } catch (err) {
     msgBox.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+    checkoutBtn.disabled = false;
+    checkoutBtn.textContent = 'Pay with Razorpay (Test Mode)';
   }
 }
 
