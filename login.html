@@ -28,6 +28,16 @@
           <input type="password" id="login-password" required />
         </div>
         <button type="submit" class="btn" style="width:100%;">Login</button>
+
+        <div class="demo-accounts">
+          <p class="demo-title">Test Role Credentials (click to fill):</p>
+          <div class="demo-buttons">
+            <button type="button" class="btn btn-outline demo-btn" data-email="admin@example.com">Admin</button>
+            <button type="button" class="btn btn-outline demo-btn" data-email="sales@example.com">Sales Person</button>
+            <button type="button" class="btn btn-outline demo-btn" data-email="user@example.com">User</button>
+          </div>
+          <p class="demo-hint">Password for all test accounts: <code>Password123!</code></p>
+        </div>
       </form>
 
       <form id="register-form" class="hidden">
@@ -43,6 +53,9 @@
           <label>Password (min 6 chars)</label>
           <input type="password" id="reg-password" minlength="6" required />
         </div>
+        <p class="demo-hint" style="margin-bottom:0.75rem;">
+          New registrations start with the <strong>user</strong> role. Admins can assign roles in the Admin Dashboard.
+        </p>
         <button type="submit" class="btn" style="width:100%;">Create Account</button>
       </form>
     </div>
@@ -74,10 +87,21 @@
       errBox.classList.add('hidden');
     };
 
+    document.querySelectorAll('.demo-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('login-email').value = btn.dataset.email;
+        document.getElementById('login-password').value = 'Password123!';
+      });
+    });
+
     function saveSessionAndRedirect(data) {
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
-      window.location.href = 'index.html';
+      if (data.user.role === 'admin' || data.user.role === 'sales_person') {
+        window.location.href = 'dashboard.html';
+      } else {
+        window.location.href = 'index.html';
+      }
     }
 
     loginForm.addEventListener('submit', async (e) => {
