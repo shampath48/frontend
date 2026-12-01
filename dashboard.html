@@ -10,16 +10,19 @@
   <nav id="navbar" class="navbar"></nav>
 
   <main class="container">
-    <h2 id="dash-title" style="margin-bottom:1rem;">Dashboard</h2>
+    <div style="margin-bottom:1rem;">
+      <h2 id="dash-title">Dashboard</h2>
+      <p id="dash-subtitle" class="role-desc"></p>
+    </div>
     <div id="dash-msg"></div>
 
-    <!-- Admin Stats -->
-    <section id="admin-stats-section" class="hidden">
+    <!-- Role Stats (Platform Stats for Admin, Seller Stats for Sales Person) -->
+    <section id="stats-section" class="hidden">
       <div class="stats-grid" id="stats-grid"></div>
     </section>
 
     <!-- Add / Edit Product Form (Admin & Sales Person) -->
-    <section class="panel">
+    <section id="add-product" class="panel">
       <h3 id="product-form-title">Add New Product</h3>
       <form id="product-form" style="margin-top:1rem;">
         <input type="hidden" id="edit-product-id" />
@@ -48,26 +51,26 @@
 
     <!-- Manage Products Table -->
     <section class="panel">
-      <h3>Manage Products</h3>
-      <div id="manage-products-table">Loading...</div>
+      <h3 id="manage-products-title">Manage Products</h3>
+      <div id="manage-products-table" class="table-wrap">Loading...</div>
     </section>
 
     <!-- Sales Person Orders (Orders containing their products) -->
     <section class="panel">
-      <h3>Orders Containing My Products</h3>
-      <div id="sales-orders-table">Loading...</div>
+      <h3 id="sales-orders-title">Orders Containing My Products</h3>
+      <div id="sales-orders-table" class="table-wrap">Loading...</div>
     </section>
 
     <!-- Admin Only: All Orders & Status Control -->
     <section id="admin-orders-section" class="panel hidden">
       <h3>All Platform Orders (Admin)</h3>
-      <div id="admin-orders-table"></div>
+      <div id="admin-orders-table" class="table-wrap"></div>
     </section>
 
     <!-- Admin Only: Manage Users & Roles -->
     <section id="admin-users-section" class="panel hidden">
       <h3>Manage Users & Roles (Admin)</h3>
-      <div id="admin-users-table"></div>
+      <div id="admin-users-table" class="table-wrap"></div>
     </section>
   </main>
 
