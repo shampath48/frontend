@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Role Dashboard — ShopSphere</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container">
+    <h2 id="dash-title" style="margin-bottom:1rem;">Dashboard</h2>
+    <div id="dash-msg"></div>
+
+    <!-- Admin Stats -->
+    <section id="admin-stats-section" class="hidden">
+      <div class="stats-grid" id="stats-grid"></div>
+    </section>
+
+    <!-- Add / Edit Product Form (Admin & Sales Person) -->
+    <section class="panel">
+      <h3 id="product-form-title">Add New Product</h3>
+      <form id="product-form" style="margin-top:1rem;">
+        <input type="hidden" id="edit-product-id" />
+        <div class="filters-bar" style="border:none; padding:0;">
+          <input type="text" id="p-name" placeholder="Product Name" required />
+          <select id="p-category" required>
+            <option value="Electronics">Electronics</option>
+            <option value="Fashion">Fashion</option>
+            <option value="Home">Home</option>
+            <option value="Books">Books</option>
+          </select>
+          <input type="number" id="p-price" placeholder="Price (₹)" step="0.01" min="0" required />
+          <input type="number" id="p-stock" placeholder="Stock" min="0" value="10" required />
+        </div>
+        <div class="form-group">
+          <textarea id="p-desc" rows="2" placeholder="Description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Product Image (Uploads directly to Cloudinary)</label>
+          <input type="file" id="p-image" accept="image/*" />
+        </div>
+        <button type="submit" class="btn" id="save-product-btn">Save Product</button>
+        <button type="button" class="btn btn-outline hidden" id="cancel-edit-btn">Cancel Edit</button>
+      </form>
+    </section>
+
+    <!-- Manage Products Table -->
+    <section class="panel">
+      <h3>Manage Products</h3>
+      <div id="manage-products-table">Loading...</div>
+    </section>
+
+    <!-- Sales Person Orders (Orders containing their products) -->
+    <section class="panel">
+      <h3>Orders Containing My Products</h3>
+      <div id="sales-orders-table">Loading...</div>
+    </section>
+
+    <!-- Admin Only: All Orders & Status Control -->
+    <section id="admin-orders-section" class="panel hidden">
+      <h3>All Platform Orders (Admin)</h3>
+      <div id="admin-orders-table"></div>
+    </section>
+
+    <!-- Admin Only: Manage Users & Roles -->
+    <section id="admin-users-section" class="panel hidden">
+      <h3>Manage Users & Roles (Admin)</h3>
+      <div id="admin-users-table"></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/auth-nav.js"></script>
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopSphere — Products</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container">
+    <form id="filter-form" class="filters-bar">
+      <input type="text" id="keyword" placeholder="Search products..." />
+      <select id="category">
+        <option value="">All Categories</option>
+        <option value="Electronics">Electronics</option>
+        <option value="Fashion">Fashion</option>
+        <option value="Home">Home</option>
+        <option value="Books">Books</option>
+      </select>
+      <input type="number" id="minPrice" placeholder="Min Price (₹)" min="0" />
+      <input type="number" id="maxPrice" placeholder="Max Price (₹)" min="0" />
+      <button type="submit" class="btn">Filter</button>
+      <button type="button" id="reset-filters" class="btn btn-outline">Reset</button>
+    </form>
+
+    <div id="status-msg"></div>
+    <section id="products-grid" class="grid"></section>
+  </main>
+
+  <script type="module" src="js/auth-nav.js"></script>
+  <script type="module" src="js/products.js"></script>
+</body>
+</html>
