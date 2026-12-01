@@ -9,10 +9,22 @@ const msgBox = document.getElementById('dash-msg');
 const productForm = document.getElementById('product-form');
 const editIdInput = document.getElementById('edit-product-id');
 const cancelEditBtn = document.getElementById('cancel-edit-btn');
+const saveProductBtn = document.getElementById('save-product-btn');
 const formTitle = document.getElementById('product-form-title');
 
-document.getElementById('dash-title').textContent =
-  user.role === 'admin' ? 'Admin Dashboard' : 'Sales Person Dashboard';
+const isAdmin = user?.role === 'admin';
+document.getElementById('dash-title').textContent = isAdmin
+  ? 'Admin Dashboard'
+  : 'Sales Person Dashboard';
+document.getElementById('dash-subtitle').textContent = isAdmin
+  ? 'Full control: manage all products, platform orders, sales stats, and user roles.'
+  : 'Seller control: add, edit, or delete your own products and track orders containing them.';
+document.getElementById('manage-products-title').textContent = isAdmin
+  ? 'Manage All Platform Products'
+  : 'Manage My Products';
+document.getElementById('sales-orders-title').textContent = isAdmin
+  ? 'Orders Containing Products I Listed'
+  : 'Orders Containing My Products';
 
 function showMsg(text, type = 'success') {
   msgBox.innerHTML = `<div class="alert alert-${type}">${escapeHtml(text)}</div>`;
@@ -20,6 +32,28 @@ function showMsg(text, type = 'success') {
 }
 
 let cachedProducts = [];
+let cachedSalesOrders = [];
+
+function renderSellerStats() {
+  if (isAdmin) return;
+  const statsSection = document.getElementById('stats-section');
+  statsSection.classList.remove('hidden');
+
+  const activeItems = cachedSalesOrders.filter((r) => r.status !== 'cancelled');
+  const unitsSold = activeItems.reduce((sum, r) => sum + Number(r.quantity), 0);
+  const revenue = activeItems.reduce(
+    (sum, r) => sum + Number(r.price_at_purchase) * Number(r.quantity),
+    0
+  );
+  const distinctOrders = new Set(cachedSalesOrders.map((r) => r.order_id)).size;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div>My Revenue</div><div class="stat-value">₹${revenue.toFixed(2)}</div></div>
+    <div class="stat-card"><div>Orders Received</div><div class="stat-value">${distinctOrders}</div></div>
+    <div class="stat-card"><div>Units Sold</div><div class="stat-value">${unitsSold}</div></div>
+    <div class="stat-card"><div>My Listed Products</div><div class="stat-value">${cachedProducts.length}</div></div>
+  `;
+}
 
 async function loadManageProducts() {
   try {
@@ -27,13 +61,14 @@ async function loadManageProducts() {
     const container = document.getElementById('manage-products-table');
     if (cachedProducts.length === 0) {
       container.innerHTML = '<p>No products yet.</p>';
+      renderSellerStats();
       return;
     }
 
     container.innerHTML = `
       <table>
         <thead>
-          <tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Seller</th><th>Actions</th></tr>
+          <tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Seller</th><th>Actions</th></tr>
         </thead>
         <tbody>
           ${cachedProducts
@@ -44,6 +79,7 @@ async function loadManageProducts() {
               <td>${escapeHtml(p.name)}</td>
               <td>${escapeHtml(p.category)}</td>
               <td>₹${Number(p.price).toFixed(2)}</td>
+              <td>${p.stock}</td>
               <td>${escapeHtml(p.seller_name || 'N/A')}</td>
               <td>
                 <button class="btn btn-outline edit-prod-btn" data-id="${p.id}">Edit</button>
@@ -56,6 +92,7 @@ async function loadManageProducts() {
         </tbody>
       </table>
     `;
+    renderSellerStats();
   } catch (err) {
     showMsg(err.message, 'error');
   }
@@ -63,27 +100,29 @@ async function loadManageProducts() {
 
 async function loadSalesOrders() {
   try {
-    const rows = await apiRequest('/orders/sales');
+    cachedSalesOrders = await apiRequest('/orders/sales');
     const container = document.getElementById('sales-orders-table');
-    if (rows.length === 0) {
+    if (cachedSalesOrders.length === 0) {
       container.innerHTML = '<p>No orders for your products yet.</p>';
+      renderSellerStats();
       return;
     }
 
     container.innerHTML = `
       <table>
         <thead>
-          <tr><th>Order #</th><th>Product</th><th>Qty</th><th>Price</th><th>Buyer</th><th>Status</th></tr>
+          <tr><th>Order #</th><th>Date</th><th>Product</th><th>Qty</th><th>Line Total</th><th>Buyer</th><th>Status</th></tr>
         </thead>
         <tbody>
-          ${rows
+          ${cachedSalesOrders
             .map(
               (r) => `
             <tr>
               <td>#${r.order_id}</td>
+              <td>${new Date(r.created_at).toLocaleDateString()}</td>
               <td>${escapeHtml(r.product_name)}</td>
               <td>${r.quantity}</td>
-              <td>₹${Number(r.price_at_purchase).toFixed(2)}</td>
+              <td>₹${(Number(r.price_at_purchase) * Number(r.quantity)).toFixed(2)}</td>
               <td>${escapeHtml(r.buyer_name || 'Guest')}</td>
               <td><span class="role-pill">${escapeHtml(r.status)}</span></td>
             </tr>
@@ -93,15 +132,16 @@ async function loadSalesOrders() {
         </tbody>
       </table>
     `;
+    renderSellerStats();
   } catch (err) {
     showMsg(err.message, 'error');
   }
 }
 
 async function loadAdminSections() {
-  if (user.role !== 'admin') return;
+  if (!isAdmin) return;
 
-  document.getElementById('admin-stats-section').classList.remove('hidden');
+  document.getElementById('stats-section').classList.remove('hidden');
   document.getElementById('admin-orders-section').classList.remove('hidden');
   document.getElementById('admin-users-section').classList.remove('hidden');
 
@@ -116,14 +156,21 @@ async function loadAdminSections() {
 
     document.getElementById('admin-orders-table').innerHTML = orders.length
       ? `<table>
-          <thead><tr><th>ID</th><th>Buyer</th><th>Total</th><th>Status</th><th>Update</th></tr></thead>
+          <thead><tr><th>ID</th><th>Date</th><th>Buyer</th><th>Items</th><th>Total</th><th>Status</th><th>Update</th></tr></thead>
           <tbody>
             ${orders
-              .map(
-                (o) => `
+              .map((o) => {
+                const itemsHtml = Array.isArray(o.items) && o.items.length
+                  ? o.items
+                      .map((i) => `${escapeHtml(i.product_name)} × ${i.quantity}`)
+                      .join('<br />')
+                  : '—';
+                return `
               <tr>
                 <td>#${o.id}</td>
-                <td>${escapeHtml(o.buyer_name || 'N/A')} (${escapeHtml(o.buyer_email || '')})</td>
+                <td>${new Date(o.created_at).toLocaleDateString()}</td>
+                <td>${escapeHtml(o.buyer_name || 'N/A')}<br /><small style="color:var(--muted);">${escapeHtml(o.buyer_email || '')}</small></td>
+                <td>${itemsHtml}</td>
                 <td>₹${Number(o.total_amount).toFixed(2)}</td>
                 <td>
                   <select id="status-${o.id}">
@@ -134,8 +181,8 @@ async function loadAdminSections() {
                 </td>
                 <td><button class="btn update-order-btn" data-id="${o.id}">Save</button></td>
               </tr>
-            `
-              )
+            `;
+              })
               .join('')}
           </tbody>
         </table>`
@@ -147,23 +194,30 @@ async function loadAdminSections() {
         <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Update</th></tr></thead>
         <tbody>
           ${users
-            .map(
-              (u) => `
+            .map((u) => {
+              const isSelf = u.id === user.id;
+              return `
             <tr>
               <td>${u.id}</td>
-              <td>${escapeHtml(u.name)}</td>
+              <td>${escapeHtml(u.name)} ${isSelf ? '<small>(You)</small>' : ''}</td>
               <td>${escapeHtml(u.email)}</td>
               <td>
-                <select id="role-${u.id}">
+                <select id="role-${u.id}" ${isSelf ? 'disabled' : ''}>
                   ${['user', 'sales_person', 'admin']
                     .map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`)
                     .join('')}
                 </select>
               </td>
-              <td><button class="btn update-role-btn" data-id="${u.id}">Save Role</button></td>
+              <td>
+                ${
+                  isSelf
+                    ? '<small style="color:var(--muted);">Own account</small>'
+                    : `<button class="btn update-role-btn" data-id="${u.id}">Save Role</button>`
+                }
+              </td>
             </tr>
-          `
-            )
+          `;
+            })
             .join('')}
         </tbody>
       </table>
@@ -191,6 +245,9 @@ productForm.addEventListener('submit', async (e) => {
   formData.append('description', document.getElementById('p-desc').value);
   if (imageFile) formData.append('image', imageFile);
 
+  saveProductBtn.disabled = true;
+  saveProductBtn.textContent = editId ? 'Updating...' : 'Uploading & Saving...';
+
   try {
     if (editId) {
       await apiRequest(`/products/${editId}`, { method: 'PUT', body: formData });
@@ -200,10 +257,13 @@ productForm.addEventListener('submit', async (e) => {
       showMsg('Product created and uploaded to Cloudinary!');
     }
     resetProductForm();
-    loadManageProducts();
-    loadAdminSections();
+    await loadManageProducts();
+    await loadAdminSections();
   } catch (err) {
     showMsg(err.message, 'error');
+  } finally {
+    saveProductBtn.disabled = false;
+    saveProductBtn.textContent = 'Save Product';
   }
 });
 
@@ -239,7 +299,8 @@ document.addEventListener('click', async (e) => {
       if (!confirm('Delete this product?')) return;
       await apiRequest(`/products/${delBtn.dataset.id}`, { method: 'DELETE' });
       showMsg('Product deleted.');
-      loadManageProducts();
+      await loadManageProducts();
+      await loadAdminSections();
     } else if (orderBtn) {
       const status = document.getElementById(`status-${orderBtn.dataset.id}`).value;
       await apiRequest(`/orders/${orderBtn.dataset.id}/status`, {
@@ -247,7 +308,8 @@ document.addEventListener('click', async (e) => {
         body: JSON.stringify({ status }),
       });
       showMsg('Order status updated!');
-      loadAdminSections();
+      await loadSalesOrders();
+      await loadAdminSections();
     } else if (roleBtn) {
       const role = document.getElementById(`role-${roleBtn.dataset.id}`).value;
       await apiRequest(`/users/${roleBtn.dataset.id}/role`, {
@@ -255,7 +317,7 @@ document.addEventListener('click', async (e) => {
         body: JSON.stringify({ role }),
       });
       showMsg('User role updated!');
-      loadAdminSections();
+      await loadAdminSections();
     }
   } catch (err) {
     showMsg(err.message, 'error');
